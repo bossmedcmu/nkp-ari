@@ -102,7 +102,7 @@ export default function LoginPage({ onLoginSuccess, colorMode, onToggleColorMode
               {devFallback && (
                 <div className="alert alert-info py-2 px-3 small rounded-4 mb-3">
                   <i className="bi bi-info-circle-fill me-1" />
-                  โหมดทดสอบบนเครื่อง: ยังไม่ได้ตั้งค่าบัญชีเฉพาะ สามารถตั้งค่าผ่านไฟล์สภาพแวดล้อมได้
+                  รุ่นทดลองบนเครื่องนี้ยังไม่ได้ตั้งบัญชีผู้ใช้ — เข้าใช้งานได้ด้วยบัญชีทดสอบชั่วคราวเท่านั้น
                 </div>
               )}
 

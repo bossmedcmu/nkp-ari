@@ -3,7 +3,10 @@
  * สื่อสารด้วยภาษาไทยเชิงคุณประโยชน์ด้านการปฏิบัติงานและความปลอดภัยของข้อมูล
  */
 
-export const SYSTEM_VERSION = '1.00.00';
+// The one number shown on screen (About tab). Bump it with the newest
+// USER_CHANGELOG entry in the same edit — two places drifting apart means the
+// user cannot tell which version they are running.
+export const SYSTEM_VERSION = '1.01.00';
 
 export const SYSTEM_UPDATED_ISO =
   typeof __APP_BUILD_TIME_ISO__ !== 'undefined' ? __APP_BUILD_TIME_ISO__ : '';
@@ -58,6 +61,16 @@ export const SECURITY_HIGHLIGHTS = [
 ];
 
 export const USER_CHANGELOG = [
+  {
+    version: '1.01.00',
+    dateLabel: 'ปรับความถูกต้องของตัวเลขและการอ่านค่าบนหน้าจอ',
+    items: [
+      'วันที่ไม่มีการส่งตรวจจะแสดง "ไม่มีการตรวจ" แทนอัตรา 0% เพื่อไม่ให้อ่านผิดว่า "ตรวจแล้วไม่พบเชื้อ" และการแจ้งเตือนจะไม่ดังจากค่าที่ไม่รู้',
+      'วันที่มีการบันทึกซ้ำหลายรอบ ระบบจะใช้ยอดจากรอบล่าสุดของวันนั้น ไม่นำยอดทุกรอบมาบวกกัน (ยังดูยอดทุกรอบย้อนหลังได้ในทะเบียนรายวัน)',
+      'เพิ่มตัวชี้วัด "คนไข้เพิ่มขึ้นเพราะโรคระบาด หรือเพราะตรวจมากขึ้น" พร้อมตารางผลผลิตของเครื่องมือวินิจฉัยรายเดือน และช่วงคาดหมาย 7 วันข้างหน้า',
+      'ข้อความบนหน้าจอแยกสาเหตุของความว่างได้ถูกต้อง (ยังไม่มีข้อมูล / ตัวกรองไม่เหลือข้อมูล / ค้นหาไม่พบ) และบอกเวลาที่กดดึงข้อมูลล่าสุดทุกครั้ง',
+    ],
+  },
   {
     version: '1.00.00',
     dateLabel: 'เปิดตัวเวอร์ชันแรก',

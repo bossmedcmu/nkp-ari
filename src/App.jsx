@@ -125,6 +125,16 @@ export default function App() {
     eventFilter,
   ]);
 
+  // A notice that repeats the banner already on screen reads as "the button did
+  // nothing". Every attempt carries the Bangkok time it was tried.
+  const attemptTimeLabel = () =>
+    new Date().toLocaleTimeString('th-TH', {
+      timeZone: 'Asia/Bangkok',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+
   const handleSyncNow = useCallback(async () => {
     const reqId = ++syncRequestSeqRef.current;
     setIsSyncing(true);
@@ -145,14 +155,14 @@ export default function App() {
       } else if (res.notConfigured) {
         setSyncNotice({
           type: 'warning',
-          text: res.message,
+          text: `${res.message} — ลองอีกครั้งเมื่อ ${attemptTimeLabel()}`,
         });
       }
     } catch (err) {
       if (reqId !== syncRequestSeqRef.current || !getActiveSession()) return;
       setSyncNotice({
         type: 'danger',
-        text: err?.message || 'เกิดข้อผิดพลาดระหว่างดึงข้อมูล กรุณาลองใหม่อีกครั้ง',
+        text: `${err?.message || 'เกิดข้อผิดพลาดระหว่างดึงข้อมูล กรุณาลองใหม่อีกครั้ง'} (${attemptTimeLabel()})`,
       });
     } finally {
       if (reqId === syncRequestSeqRef.current) {
@@ -356,12 +366,17 @@ export default function App() {
         )}
 
         {activeTab === 'charts' && (
-          <ChartsSection analytics={analytics} colorMode={colorMode} />
+          <ChartsSection
+            analytics={analytics}
+            colorMode={colorMode}
+            totalDays={dataset.dailyRecords.length}
+          />
         )}
 
         {activeTab === 'deep' && (
           <DeepAnalyticsSection
             analytics={analytics}
+            totalDays={dataset.dailyRecords.length}
             onSelectDay={(dayRec) => {
               setSelectedDayDetail(dayRec);
               setActiveTab('daily');
@@ -372,6 +387,7 @@ export default function App() {
         {activeTab === 'daily' && (
           <DailyLogSection
             dailySeries={analytics.dailySeries}
+            totalDays={dataset.dailyRecords.length}
             selectedDayDetail={selectedDayDetail}
             onSelectDay={setSelectedDayDetail}
             onExportDailyCsv={handleExportDailyCsv}
@@ -381,11 +397,14 @@ export default function App() {
         {activeTab === 'time' && (
           <TimeReportSection
             analytics={analytics}
+            totalDays={dataset.dailyRecords.length}
             onExportMonthlyCsv={handleExportMonthlyCsv}
           />
         )}
 
-        {activeTab === 'insights' && <InsightsSection analytics={analytics} />}
+        {activeTab === 'insights' && (
+          <InsightsSection analytics={analytics} totalDays={dataset.dailyRecords.length} />
+        )}
 
         {activeTab === 'about' && <AboutSection />}
       </main>

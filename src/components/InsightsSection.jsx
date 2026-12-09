@@ -1,12 +1,14 @@
 import React from 'react';
 
-export default function InsightsSection({ analytics }) {
+export default function InsightsSection({ analytics, totalDays = 0 }) {
   const { smartInsights, summary } = analytics;
 
   if (summary.operatingDays === 0) {
     return (
       <div className="pastel-card p-4 text-center text-muted-theme">
-        ไม่มีข้อมูลสำหรับสรุปบทวิเคราะห์ในช่วงที่เลือก
+        {totalDays === 0
+          ? 'ยังไม่มีข้อมูลในระบบ — กด "ดึงข้อมูลล่าสุด" เพื่อโหลดจากชีตคลินิก ARI'
+          : 'ไม่มีข้อมูลในช่วงเวลาที่เลือก — ลองขยายช่วงวันที่หรือล้างตัวกรอง'}
       </div>
     );
   }

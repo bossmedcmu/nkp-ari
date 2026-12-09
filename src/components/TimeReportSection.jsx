@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-export default function TimeReportSection({ analytics, onExportMonthlyCsv }) {
+export default function TimeReportSection({ analytics, onExportMonthlyCsv, totalDays = 0 }) {
   const [viewMode, setViewMode] = useState('monthly'); // 'monthly' | 'quarterly' | 'fiscal'
   const { monthlySeries, quarterlySeries, fiscalYearSeries } = analytics;
 
@@ -67,7 +67,11 @@ export default function TimeReportSection({ analytics, onExportMonthlyCsv }) {
       </div>
 
       {activeRows.length === 0 ? (
-        <div className="text-center text-muted-theme py-4">ไม่มีข้อมูลในช่วงเวลาที่เลือก</div>
+        <div className="text-center text-muted-theme py-4">
+          {totalDays === 0
+            ? 'ยังไม่มีข้อมูลในระบบ — กด "ดึงข้อมูลล่าสุด" เพื่อโหลดจากชีตคลินิก ARI'
+            : 'ไม่มีข้อมูลในช่วงเวลาที่เลือก — ลองขยายช่วงวันที่หรือล้างตัวกรอง'}
+        </div>
       ) : (
         <div className="table-responsive">
           <table className="table table-sm table-hover table-pastel align-middle mb-0 tabular-nums">
@@ -115,7 +119,9 @@ export default function TimeReportSection({ analytics, onExportMonthlyCsv }) {
                     <td className="text-end">{row.avgPatientsPerDay}</td>
                     <td className="text-end">{row.swab.toLocaleString()}</td>
                     <td className="text-end">{row.swabPositive.toLocaleString()}</td>
-                    <td className="text-end">{row.swabPositivityRate}%</td>
+                    <td className="text-end">
+                      {row.swabPositivityRate === null ? '—' : `${row.swabPositivityRate}%`}
+                    </td>
                     <td className="text-end">{row.cxr.toLocaleString()}</td>
                     <td className="text-end">{row.lab.toLocaleString()}</td>
                     <td className="text-end">{row.tbScreened.toLocaleString()}</td>

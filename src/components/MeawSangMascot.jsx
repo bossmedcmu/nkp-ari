@@ -71,12 +71,14 @@ export default function MeawSangMascot({
     return [
       'เหมียวซังพร้อมช่วยดูแลคลินิก ARI แล้วฮับ ลากน้องไปมุมไหนก็ได้นะ!',
       `ยอดผู้ป่วยคลินิก ARI ตอนนี้ ${s.patients.toLocaleString()} ราย (${s.operatingDays} วันทำการ) แล้วฮับ`,
-      `อัตราผลบวก Swab อยู่ที่ ${s.swabPositivityRate}% (ส่งตรวจ ${s.swab.toLocaleString()} ราย, พบผลบวก ${s.swabPositive.toLocaleString()} ราย)`,
+      `อัตราผลบวก Swab อยู่ที่ ${s.swabPositivityRate === null ? 'ไม่มีการตรวจ' : s.swabPositivityRate + '%'} (ส่งตรวจ ${s.swab.toLocaleString()} ราย, พบผลบวก ${s.swabPositive.toLocaleString()} ราย)`,
       s.tbDetected > 0 || s.mpoxEpidemic > 0
         ? `เหมียวซังจับตาให้แล้ว: พบ TB ${s.tbDetected} ราย และ Mpox/โรคระบาด ${s.mpoxEpidemic} ราย`
         : 'พิมพ์ถามเหมียวซังได้นะ เช่น "Swab", "TB", "ส่ง ER", หรือ "สูงสุด"!',
       sourceType === 'live'
-        ? `ส่งต่อ ER ${s.referEr.toLocaleString()} ราย (${s.erEscalationRate}%) เหมียวซังจำแม่นเลย!`
+        ? `ส่งต่อ ER ${s.referEr.toLocaleString()} ราย (${
+            s.erEscalationRate === null ? 'ไม่มีการตรวจ' : s.erEscalationRate + '%'
+          }) เหมียวซังจำแม่นเลย!`
         : 'กด "ดึงข้อมูลล่าสุด" เพื่ออัปเดตข้อมูลคลินิก ARI ได้เลยฮับ!',
     ];
   }, [s, sourceType]);

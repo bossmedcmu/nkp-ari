@@ -4,6 +4,12 @@
 
 const PREFS_KEY = 'nkp_ari_meawsang_prefs_v1';
 
+// A rate with no denominator is "not measured", not 0% — the mascot must not
+// read "null%" or claim the clinic tested and found nothing.
+function rateLabel(value) {
+  return value === null || value === undefined ? 'ไม่มีการตรวจ' : `${value}%`;
+}
+
 export const POSE_LABELS = {
   sit: 'นั่งรอรับเรื่อง',
   happy: 'ดีใจ/ร่าเริง',
@@ -123,14 +129,14 @@ export function answerMascotQuestion(questionText, analytics) {
   if (!q) {
     return {
       title: 'สรุปภาพรวมคลินิก ARI',
-      answer: `ตอนนี้มีข้อมูล ${s.operatingDays} วันทำการ ยอดผู้ป่วยรวม ${s.patients.toLocaleString()} ราย (เฉลี่ย ${s.avgPatientsPerDay} ราย/วัน), Swab+ ${s.swabPositive.toLocaleString()} ราย (${s.swabPositivityRate}%), ส่งต่อรวม ${s.totalReferrals.toLocaleString()} ราย`,
+      answer: `ตอนนี้มีข้อมูล ${s.operatingDays} วันทำการ ยอดผู้ป่วยรวม ${s.patients.toLocaleString()} ราย (เฉลี่ย ${s.avgPatientsPerDay} ราย/วัน), Swab+ ${s.swabPositive.toLocaleString()} ราย (${rateLabel(s.swabPositivityRate)}), ส่งต่อรวม ${s.totalReferrals.toLocaleString()} ราย`,
     };
   }
 
   if (q.includes('tb') || q.includes('วัณโรค')) {
     return {
       title: 'สถานการณ์คัดกรองวัณโรค (TB)',
-      answer: `คัดกรอง TB ไปแล้ว ${s.tbScreened.toLocaleString()} ราย (${s.tbScreenRate}% ของผู้ป่วย) และตรวจพบผู้ป่วย TB ทั้งหมด ${s.tbDetected.toLocaleString()} ราย (Yield ${s.tbYieldRate}%)`,
+      answer: `คัดกรอง TB ไปแล้ว ${s.tbScreened.toLocaleString()} ราย (${rateLabel(s.tbScreenRate)} ของผู้ป่วย) และตรวจพบผู้ป่วย TB ทั้งหมด ${s.tbDetected.toLocaleString()} ราย (Yield ${rateLabel(s.tbYieldRate)})`,
     };
   }
 
@@ -148,8 +154,8 @@ export function answerMascotQuestion(questionText, analytics) {
     const peakPos = s.peakPositivityDay;
     return {
       title: 'ผลการตรวจ Swab และอัตราผลบวก',
-      answer: `ส่งตรวจ Swab ${s.swab.toLocaleString()} ราย (${s.swabRate}%) พบผลบวก (Triage) ${s.swabPositive.toLocaleString()} ราย คิดเป็น Positivity Rate ${s.swabPositivityRate}%${
-        peakPos ? ` (วันอัตราบวกสูงสุด: ${peakPos.dateLabel} ที่ ${peakPos.swabPositivityRate}%)` : ''
+      answer: `ส่งตรวจ Swab ${s.swab.toLocaleString()} ราย (${rateLabel(s.swabRate)}) พบผลบวก (Triage) ${s.swabPositive.toLocaleString()} ราย คิดเป็น Positivity Rate ${rateLabel(s.swabPositivityRate)}${
+        peakPos ? ` (วันอัตราบวกสูงสุด: ${peakPos.dateLabel} ที่ ${rateLabel(peakPos.swabPositivityRate)})` : ''
       }`,
     };
   }
@@ -157,21 +163,21 @@ export function answerMascotQuestion(questionText, analytics) {
   if (q.includes('er') || q.includes('ส่งต่อ') || q.includes('consult') || q.includes('med') || q.includes('ent') || q.includes('pcu')) {
     return {
       title: 'สรุปการส่งต่อและ Consult',
-      answer: `ส่งต่อรวม ${s.totalReferrals.toLocaleString()} ราย (${s.referralRate}%): ส่ง ER ${s.referEr.toLocaleString()} ราย (${s.erEscalationRate}%), Consult Med ${s.consultMed.toLocaleString()} ราย, Consult ENT ${s.consultEnt.toLocaleString()} ราย, และส่งต่อ PCU13/อื่นๆ ${s.referPcu13.toLocaleString()} ราย`,
+      answer: `ส่งต่อรวม ${s.totalReferrals.toLocaleString()} ราย (${rateLabel(s.referralRate)}): ส่ง ER ${s.referEr.toLocaleString()} ราย (${rateLabel(s.erEscalationRate)}), Consult Med ${s.consultMed.toLocaleString()} ราย, Consult ENT ${s.consultEnt.toLocaleString()} ราย, และส่งต่อ PCU13/อื่นๆ ${s.referPcu13.toLocaleString()} ราย`,
     };
   }
 
   if (q.includes('cxr') || q.includes('เอกซเรย์') || q.includes('lab') || q.includes('แล็บ')) {
     return {
       title: 'การส่งตรวจ CXR และ Lab',
-      answer: `ส่งเอกซเรย์ปอด (CXR) ${s.cxr.toLocaleString()} ราย (${s.cxrRate}%) และส่งตรวจทางห้องปฏิบัติการ (Lab) ${s.lab.toLocaleString()} ราย (${s.labRate}%)`,
+      answer: `ส่งเอกซเรย์ปอด (CXR) ${s.cxr.toLocaleString()} ราย (${rateLabel(s.cxrRate)}) และส่งตรวจทางห้องปฏิบัติการ (Lab) ${s.lab.toLocaleString()} ราย (${rateLabel(s.labRate)})`,
     };
   }
 
   if (q.includes('ซ้ำ') || q.includes('คุณภาพ') || q.includes('ผิดปกติ')) {
     return {
       title: 'คุณภาพข้อมูลและวันที่บันทึกซ้ำ',
-      answer: `พบวันที่บันทึกซ้ำหลายรอบ (ระบบรวมยอดให้แล้ว) ${s.duplicateDateCount} วัน, ความผิดปกติทางตรรกะ ${s.anomalyDayCount} วัน และบันทึกทันเวลาภายใน 1 วัน ${analytics.dataQuality.timelinessRatePct}%`,
+      answer: `พบวันที่บันทึกซ้ำหลายรอบ (ระบบใช้ยอดจากแถวล่าสุดของวันนั้น) ${s.duplicateDateCount} วัน, ความผิดปกติทางตรรกะ ${s.anomalyDayCount} วัน และบันทึกทันเวลาภายใน 1 วัน ${rateLabel(analytics.dataQuality.timelinessRatePct)}`,
     };
   }
 
@@ -187,6 +193,6 @@ export function answerMascotQuestion(questionText, analytics) {
 
   return {
     title: 'สรุปสถิติคลินิก ARI ปัจจุบัน',
-    answer: `ในช่วง ${s.operatingDays} วันทำการ มีผู้ป่วย ${s.patients.toLocaleString()} ราย, Swab+ ${s.swabPositive.toLocaleString()} ราย (${s.swabPositivityRate}%), CXR ${s.cxr.toLocaleString()} ราย, คัดกรอง TB ${s.tbScreened.toLocaleString()} (พบ ${s.tbDetected}), และส่งต่อรวม ${s.totalReferrals.toLocaleString()} ราย ลองถามเฉพาะคำเช่น "Swab", "TB", "Mpox", "ส่ง ER", หรือ "สูงสุด" ได้เลยเหมียว~`,
+    answer: `ในช่วง ${s.operatingDays} วันทำการ มีผู้ป่วย ${s.patients.toLocaleString()} ราย, Swab+ ${s.swabPositive.toLocaleString()} ราย (${rateLabel(s.swabPositivityRate)}), CXR ${s.cxr.toLocaleString()} ราย, คัดกรอง TB ${s.tbScreened.toLocaleString()} (พบ ${s.tbDetected}), และส่งต่อรวม ${s.totalReferrals.toLocaleString()} ราย ลองถามเฉพาะคำเช่น "Swab", "TB", "Mpox", "ส่ง ER", หรือ "สูงสุด" ได้เลยเหมียว~`,
   };
 }

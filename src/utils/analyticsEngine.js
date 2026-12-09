@@ -11,9 +11,19 @@
 import { ARI_METRIC_KEYS } from './dataNormalizer.js';
 import { THAI_DAYS_SHORT, formatThaiMonthYear, getThaiMonthLabel } from './thaiTime.js';
 
+// null = no denominator to divide by. A day with no swab has no positivity rate;
+// returning 0 claimed it was tested and found negative.
 function pct(num, denom, digits = 1) {
-  if (!denom || denom <= 0) return 0;
+  if (!denom || denom <= 0) return null;
   return Number(((num / denom) * 100).toFixed(digits));
+}
+
+export function formatRatePct(value) {
+  return value === null || value === undefined ? '—' : `${value}%`;
+}
+
+export function isNoDataRate(value) {
+  return value === null || value === undefined;
 }
 
 function sumMetrics(records) {
@@ -490,8 +500,12 @@ export function computeAnalytics(dailyRecords = [], filters = {}) {
   const tbDetectedDays = dailySeries.filter((d) => d.tbDetected > 0);
   const mpoxDays = dailySeries.filter((d) => d.mpoxEpidemic > 0);
 
+  // No swabs in the window means the level is unknown, not "normal": an alert
+  // fed a 0 stays quiet on the day testing stopped.
   const positivityAlertLevel =
-    summary.swabPositivityRate >= 30
+    summary.swabPositivityRate === null
+      ? 'unknown'
+      : summary.swabPositivityRate >= 30
       ? 'high'
       : summary.swabPositivityRate >= 15
       ? 'watch'
@@ -567,7 +581,102 @@ export function computeAnalytics(dailyRecords = [], filters = {}) {
     },
   ];
 
+  // A rise in patients can mean more disease or more testing, and the patient
+  // count alone cannot tell them apart. The swab share can: holding steady while
+  // patients climb means the rise is in illness.
+  const medianOf = (values) => {
+    const sorted = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
+    if (!sorted.length) return null;
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2
+      ? sorted[mid]
+      : Number(((sorted[mid] + sorted[mid - 1]) / 2).toFixed(1));
+  };
+  const swabShare = (row) => (row.patients > 0 ? (row.swab / row.patients) * 100 : null);
+  const avgPatientsOf = (rows) =>
+    rows.length ? rows.reduce((sum, r) => sum + r.patients, 0) / rows.length : null;
+
+  const recentRows = dailySeries.slice(-7);
+  const priorRows = dailySeries.slice(-14, -7);
+  const recentVolume = avgPatientsOf(recentRows);
+  const priorVolume = avgPatientsOf(priorRows);
+  const patientChangePct =
+    recentVolume !== null && priorVolume
+      ? Number((((recentVolume - priorVolume) / priorVolume) * 100).toFixed(1))
+      : null;
+  const baseSwabShare = medianOf(dailySeries.map(swabShare));
+  const recentSwabShare = medianOf(recentRows.map(swabShare));
+  const swabShareDelta =
+    recentSwabShare !== null && baseSwabShare !== null
+      ? Number((recentSwabShare - baseSwabShare).toFixed(1))
+      : null;
+  const recentPositivity = medianOf(recentRows.map((r) => r.swabPositivityRate));
+
+  // Order matters: a jump in how much is tested explains the numbers on its own,
+  // so "testing" wins before "disease" is considered.
+  let testIntensityLabel = 'flat';
+  if (swabShareDelta !== null && swabShareDelta > 5) {
+    testIntensityLabel = 'testing';
+  } else if (
+    patientChangePct !== null &&
+    patientChangePct > 20 &&
+    swabShareDelta !== null &&
+    Math.abs(swabShareDelta) <= 5 &&
+    recentPositivity !== null
+  ) {
+    testIntensityLabel = 'disease';
+  }
+
+  const signals = {
+    testIntensity: {
+      windowDays: recentRows.length,
+      label: testIntensityLabel,
+      patientChangePct,
+      swabShareDelta,
+      baseSwabShare,
+      recentPositivity,
+    },
+  };
+
   const workloadPatterns = buildWorkloadPatterns(dailySeries, monthlySeries);
+
+  // Seven days ahead from the day-of-week average, widened by the series' own
+  // spread. Refused below 28 days: a band drawn on two weeks is a guess.
+  const forecast = { band: null };
+  if (dailySeries.length >= 28) {
+    const lastDow = dailySeries[dailySeries.length - 1].dayOfWeek;
+    const patientValues = dailySeries.map((r) => r.patients);
+    const meanPatientsAll =
+      patientValues.reduce((sum, v) => sum + v, 0) / (patientValues.length || 1);
+    const varianceAll =
+      patientValues.reduce((sum, v) => sum + (v - meanPatientsAll) ** 2, 0) /
+      (patientValues.length || 1);
+    const spread = 1.5 * Math.sqrt(varianceAll);
+    forecast.band = Array.from({ length: 7 }, (_, i) => {
+      const dow = (lastDow + i + 1) % 7;
+      const bucket = workloadPatterns.byDayOfWeek.find(
+        (d) => d.dayIndex === dow && d.daysCount > 0
+      );
+      if (!bucket) {
+        return {
+          dayOffset: i + 1,
+          dayOfWeek: dow,
+          dayLabel: THAI_DAYS_SHORT[dow],
+          expected: null,
+          low: null,
+          high: null,
+        };
+      }
+      return {
+        dayOffset: i + 1,
+        dayOfWeek: dow,
+        dayLabel: THAI_DAYS_SHORT[dow],
+        expected: bucket.avgPatients,
+        low: Math.max(0, Number((bucket.avgPatients - spread).toFixed(1))),
+        high: Number((bucket.avgPatients + spread).toFixed(1)),
+      };
+    });
+  }
   const dataQuality = buildDataQuality(dailySeries);
   const remarksExplorer = buildRemarksExplorer(dailySeries);
   const smartInsights = buildSmartInsights({
@@ -592,6 +701,8 @@ export function computeAnalytics(dailyRecords = [], filters = {}) {
     workloadPatterns,
     dataQuality,
     remarksExplorer,
+    signals,
+    forecast,
     smartInsights,
   };
 }

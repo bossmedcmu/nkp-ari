@@ -292,7 +292,8 @@ export default function PrintReportPortal({
                 <strong>ผู้ป่วยรวม:</strong> {summary.patients.toLocaleString()} ราย (เฉลี่ย {summary.avgPatientsPerDay}/วัน)
               </div>
               <div className="col-3">
-                <strong>Swab / ผลบวก:</strong> {summary.swab.toLocaleString()} / {summary.swabPositive.toLocaleString()} ({summary.swabPositivityRate}%)
+                <strong>Swab / ผลบวก:</strong> {summary.swab.toLocaleString()} / {summary.swabPositive.toLocaleString()} (
+                {summary.swabPositivityRate === null ? 'ไม่มีการตรวจ' : `${summary.swabPositivityRate}%`})
               </div>
               <div className="col-3">
                 <strong>CXR / Lab / TB:</strong> {summary.cxr.toLocaleString()} / {summary.lab.toLocaleString()} / พบ TB {summary.tbDetected}
@@ -332,7 +333,7 @@ export default function PrintReportPortal({
                   <td className="text-end fw-bold">{r.patients.toLocaleString()}</td>
                   <td className="text-end">{r.swab.toLocaleString()}</td>
                   <td className="text-end">{r.swabPositive.toLocaleString()}</td>
-                  <td className="text-end">{r.swabPositivityRate}%</td>
+                  <td className="text-end">{r.swabPositivityRate === null ? '—' : `${r.swabPositivityRate}%`}</td>
                   <td className="text-end">{r.cxr.toLocaleString()}</td>
                   <td className="text-end">{r.lab.toLocaleString()}</td>
                   <td className="text-end">{r.tbScreened.toLocaleString()}</td>
@@ -352,7 +353,9 @@ export default function PrintReportPortal({
                 <td className="text-end">{summary.patients.toLocaleString()}</td>
                 <td className="text-end">{summary.swab.toLocaleString()}</td>
                 <td className="text-end">{summary.swabPositive.toLocaleString()}</td>
-                <td className="text-end">{summary.swabPositivityRate}%</td>
+                <td className="text-end">
+                  {summary.swabPositivityRate === null ? '—' : `${summary.swabPositivityRate}%`}
+                </td>
                 <td className="text-end">{summary.cxr.toLocaleString()}</td>
                 <td className="text-end">{summary.lab.toLocaleString()}</td>
                 <td className="text-end">{summary.tbScreened.toLocaleString()}</td>
@@ -395,7 +398,9 @@ export default function PrintReportPortal({
                   <td className="text-end fw-bold">{m.patients.toLocaleString()}</td>
                   <td className="text-end">{m.swab.toLocaleString()}</td>
                   <td className="text-end">{m.swabPositive.toLocaleString()}</td>
-                  <td className="text-end">{m.swabPositivityRate}%</td>
+                  <td className="text-end">
+                    {m.swabPositivityRate === null ? '—' : `${m.swabPositivityRate}%`}
+                  </td>
                   <td className="text-end">{m.cxr.toLocaleString()}</td>
                   <td className="text-end">{m.lab.toLocaleString()}</td>
                   <td className="text-end">{m.tbScreened.toLocaleString()}</td>
@@ -415,7 +420,9 @@ export default function PrintReportPortal({
                 <td className="text-end">{summary.patients.toLocaleString()}</td>
                 <td className="text-end">{summary.swab.toLocaleString()}</td>
                 <td className="text-end">{summary.swabPositive.toLocaleString()}</td>
-                <td className="text-end">{summary.swabPositivityRate}%</td>
+                <td className="text-end">
+                  {summary.swabPositivityRate === null ? '—' : `${summary.swabPositivityRate}%`}
+                </td>
                 <td className="text-end">{summary.cxr.toLocaleString()}</td>
                 <td className="text-end">{summary.lab.toLocaleString()}</td>
                 <td className="text-end">{summary.tbScreened.toLocaleString()}</td>

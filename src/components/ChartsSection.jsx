@@ -25,13 +25,15 @@ ChartJS.register(
   Filler
 );
 
-export default function ChartsSection({ analytics, colorMode }) {
+export default function ChartsSection({ analytics, colorMode, totalDays = 0 }) {
   const { dailySeries, monthlySeries, referralBreakdown, workloadPatterns, summary } = analytics;
 
   if (summary.operatingDays === 0) {
     return (
       <div className="pastel-card p-4 text-center text-muted-theme">
-        ไม่มีข้อมูลสำหรับสร้างกราฟในช่วงที่เลือก
+        {totalDays === 0
+          ? 'ยังไม่มีข้อมูลในระบบ — กด "ดึงข้อมูลล่าสุด" เพื่อโหลดจากชีตคลินิก ARI'
+          : 'ไม่มีข้อมูลในช่วงเวลาที่เลือก — ลองขยายช่วงวันที่หรือล้างตัวกรอง'}
       </div>
     );
   }
@@ -242,6 +244,45 @@ export default function ChartsSection({ analytics, colorMode }) {
 
   return (
     <div className="row g-3 g-lg-4">
+      {analytics.forecast?.band && (
+        <div className="col-12">
+          <div className="pastel-card p-3 p-md-4">
+            <h2 className="h6 fw-bold font-display mb-2">
+              <i className="bi bi-calendar-week me-2 text-accent" />
+              ช่วงคาดหมาย 7 วันข้างหน้า
+            </h2>
+            <div className="table-responsive">
+              <table className="table table-sm table-pastel align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>วัน</th>
+                    <th className="text-end">คาดว่า</th>
+                    <th className="text-end">ช่วง</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {analytics.forecast.band.map((d) => (
+                    <tr key={d.dayOffset}>
+                      <td>
+                        {d.dayLabel} (+{d.dayOffset})
+                      </td>
+                      <td className="text-end tabular-nums">
+                        {d.expected === null ? '—' : d.expected}
+                      </td>
+                      <td className="text-end tabular-nums">
+                        {d.low === null ? '—' : `${d.low}–${d.high}`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="small text-muted-theme mt-2 mb-0">
+              คาดจากค่าเฉลี่ยของผู้ป่วยวันนั้นของสัปดาห์ บวก/ลบ 1.5 เท่าของส่วนเบี่ยงเบน — ไม่ใช่การพยากรณ์โรค
+            </p>
+          </div>
+        </div>
+      )}
       <div className="col-12">
         <div className="pastel-card p-3 p-md-4">
           <div className="mb-3">

@@ -223,6 +223,8 @@ export function normalizeAriData(rawRows = []) {
         remarksList: [],
         remarks: '',
         latestTimestampIso: '',
+        winnerTimestampIso: '',
+        winnerRemarks: '',
         delayDays: null,
         submissionCount: 0,
         isDuplicateDate: false,
@@ -232,17 +234,27 @@ export function normalizeAriData(rawRows = []) {
     }
 
     const agg = byDateMap.get(dateKey);
-    for (const metricKey of ARI_METRIC_KEYS) {
-      agg[metricKey] += submission[metricKey];
+    // One row wins the day: the latest submission by timestamp. Duplicate rows in
+    // the real sheet are re-submissions and corrections, not shifts, so summing
+    // them counted those days twice. Every raw row is kept on rawSubmissions.
+    const previousWinner = agg.winnerTimestampIso || '';
+    const isNewer =
+      !previousWinner || (submission.timestampIso && submission.timestampIso >= previousWinner);
+    if (isNewer) {
+      for (const metricKey of ARI_METRIC_KEYS) {
+        agg[metricKey] = submission[metricKey];
+      }
+      agg.winnerTimestampIso = submission.timestampIso || '';
+      agg.winnerRemarks = submission.remarks || '';
+      if (
+        submission.timestampIso &&
+        (!agg.latestTimestampIso || submission.timestampIso > agg.latestTimestampIso)
+      ) {
+        agg.latestTimestampIso = submission.timestampIso;
+      }
     }
     if (submission.remarks && !agg.remarksList.includes(submission.remarks)) {
       agg.remarksList.push(submission.remarks);
-    }
-    if (
-      submission.timestampIso &&
-      (!agg.latestTimestampIso || submission.timestampIso > agg.latestTimestampIso)
-    ) {
-      agg.latestTimestampIso = submission.timestampIso;
     }
     agg.submissionCount += 1;
     agg.rawSubmissions.push(submission);
@@ -255,7 +267,7 @@ export function normalizeAriData(rawRows = []) {
       rec.isDuplicateDate = rec.submissionCount > 1;
       if (rec.isDuplicateDate) duplicateDateCount += 1;
 
-      rec.remarks = rec.remarksList.join(' | ');
+      rec.remarks = rec.winnerRemarks || rec.remarksList.join(' | ');
       rec.totalReferrals =
         rec.referEr + rec.consultMed + rec.consultEnt + rec.referPcu13;
 
@@ -264,9 +276,9 @@ export function normalizeAriData(rawRows = []) {
       }
 
       rec.swabPositivityRate =
-        rec.swab > 0 ? Number(((rec.swabPositive / rec.swab) * 100).toFixed(1)) : 0;
+        rec.swab > 0 ? Number(((rec.swabPositive / rec.swab) * 100).toFixed(1)) : null;
       rec.erEscalationRate =
-        rec.patients > 0 ? Number(((rec.referEr / rec.patients) * 100).toFixed(1)) : 0;
+        rec.patients > 0 ? Number(((rec.referEr / rec.patients) * 100).toFixed(1)) : null;
       rec.anomalies = detectLogicalAnomalies(rec);
       return rec;
     });

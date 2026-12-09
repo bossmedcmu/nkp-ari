@@ -49,15 +49,6 @@ export default function FilterBar({
         </button>
 
         <div className="d-flex align-items-center gap-1">
-          {activeFilterCount > 0 && (
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-secondary rounded-pill px-2"
-              onClick={onResetFilters}
-            >
-              ล้าง
-            </button>
-          )}
           <button
             type="button"
             className="btn btn-sm btn-pastel-primary px-2"
@@ -148,7 +139,7 @@ export default function FilterBar({
                 title="ล้างตัวกรองทั้งหมด"
               >
                 <i className="bi bi-arrow-counterclockwise me-1" />
-                ล้าง
+                ล้างตัวกรอง
               </button>
             )}
             <button

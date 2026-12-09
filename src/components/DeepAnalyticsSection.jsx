@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { THAI_DAYS_SHORT } from '../utils/thaiTime.js';
+import { formatRatePct } from '../utils/analyticsEngine.js';
 
-export default function DeepAnalyticsSection({ analytics, onSelectDay }) {
+export default function DeepAnalyticsSection({ analytics, onSelectDay, totalDays = 0 }) {
   const {
     monthlySeries,
     quarterlySeries,
@@ -22,10 +23,20 @@ export default function DeepAnalyticsSection({ analytics, onSelectDay }) {
     );
   }, [remarksExplorer.entries, remarkQuery]);
 
+  const intensity = analytics.signals?.testIntensity;
+  const intensityText =
+    intensity?.label === 'disease'
+      ? `ผู้ป่วยเฉลี่ยเพิ่มขึ้น ${intensity.patientChangePct}% ขณะที่สัดส่วนการส่งตรวจแทบไม่เปลี่ยน — เข้าได้กับโรคที่เพิ่มจริง ไม่ใช่เพราะตรวจมากขึ้น`
+      : intensity?.label === 'testing'
+      ? `สัดส่วนการส่งตรวจเปลี่ยนไป ${intensity.swabShareDelta} จุดจากค่าปกติ ${intensity.baseSwabShare}% — ตัวเลขที่สูงขึ้นอาจมาจากการตรวจที่มากขึ้น`
+      : 'ยังไม่เห็นสัญญาณชัดใน 7 วันล่าสุด (ต้องมีข้อมูลอย่างน้อยสองสัปดาห์จึงเทียบได้)';
+
   if (summary.operatingDays === 0) {
     return (
       <div className="pastel-card p-4 text-center text-muted-theme">
-        ไม่มีข้อมูลสำหรับวิเคราะห์เชิงลึกในช่วงที่เลือก
+        {totalDays === 0
+          ? 'ยังไม่มีข้อมูลในระบบ — กด "ดึงข้อมูลล่าสุด" เพื่อโหลดจากชีตคลินิก ARI'
+          : 'ไม่มีข้อมูลในช่วงเวลาที่เลือก — ลองขยายช่วงวันที่หรือล้างตัวกรอง'}
       </div>
     );
   }
@@ -37,6 +48,58 @@ export default function DeepAnalyticsSection({ analytics, onSelectDay }) {
 
   return (
     <div className="d-flex flex-column gap-3 gap-lg-4">
+      {/* 0. More disease or more testing — the question the patient count cannot answer */}
+      <div className="pastel-card p-3 p-md-4">
+        <h2 className="h6 fw-bold font-display mb-2">
+          <i className="bi bi-activity me-2 text-accent" />
+          คนไข้เพิ่มขึ้น เพราะโรคระบาด หรือเพราะตรวจมากขึ้น
+        </h2>
+        <p className="small mb-1">{intensityText}</p>
+        <p className="small text-muted-theme mb-0">
+          เทียบผู้ป่วยเฉลี่ย 7 วันล่าสุดกับ 7 วันก่อนหน้า · สัดส่วนส่งตรวจปกติ{' '}
+          {formatRatePct(intensity?.baseSwabShare)} · ผลบวกล่าสุด{' '}
+          {formatRatePct(intensity?.recentPositivity)}
+        </p>
+      </div>
+
+      {/* 0b. Yield by month — the rates already exist per group, they just had no screen */}
+      <div className="pastel-card p-3 p-md-4">
+        <h2 className="h6 fw-bold font-display mb-3">
+          <i className="bi bi-funnel me-2 text-accent" />
+          ผลผลิตของเครื่องมือวินิจฉัยรายเดือน
+        </h2>
+        <div className="table-responsive">
+          <table className="table table-sm table-pastel align-middle mb-0">
+            <thead>
+              <tr>
+                <th>เดือน</th>
+                <th className="text-end">ผู้ป่วย</th>
+                <th className="text-end">ส่งตรวจ</th>
+                <th className="text-end">Swab+</th>
+                <th className="text-end">CXR</th>
+                <th className="text-end">คัดกรอง TB</th>
+                <th className="text-end">TB Yield</th>
+              </tr>
+            </thead>
+            <tbody>
+              {monthlySeries.map((m) => (
+                <tr key={m.monthKey}>
+                  <td className="fw-semibold">{m.monthLabel}</td>
+                  <td className="text-end tabular-nums">{m.patients.toLocaleString()}</td>
+                  <td className="text-end tabular-nums">{formatRatePct(m.swabRate)}</td>
+                  <td className="text-end tabular-nums">{formatRatePct(m.swabPositivityRate)}</td>
+                  <td className="text-end tabular-nums">{formatRatePct(m.cxrRate)}</td>
+                  <td className="text-end tabular-nums">{formatRatePct(m.tbScreenRate)}</td>
+                  <td className="text-end tabular-nums">{formatRatePct(m.tbYieldRate)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="small text-muted-theme mt-2 mb-0">
+          ทุกช่องเป็นอัตราต่อผู้ป่วยของเดือนนั้น ยกเว้น Swab+ (ต่อจำนวนที่ส่งตรวจ) และ TB Yield (ต่อจำนวนที่คัดกรอง)
+        </p>
+      </div>
       {/* 1. MoM & QoQ Growth */}
       <div className="row g-3">
         <div className="col-lg-6">
@@ -61,8 +124,12 @@ export default function DeepAnalyticsSection({ analytics, onSelectDay }) {
                     <tr key={m.monthKey}>
                       <td className="fw-semibold">{m.monthLabel}</td>
                       <td className="text-end tabular-nums">{m.patients.toLocaleString()}</td>
-                      <td className="text-end tabular-nums">{m.swabPositivityRate}%</td>
-                      <td className="text-end tabular-nums">{m.erEscalationRate}%</td>
+                      <td className="text-end tabular-nums">
+                        {m.swabPositivityRate === null ? '—' : `${m.swabPositivityRate}%`}
+                      </td>
+                      <td className="text-end tabular-nums">
+                        {m.erEscalationRate === null ? '—' : `${m.erEscalationRate}%`}
+                      </td>
                       <td className="text-end tabular-nums">
                         {m.growthPct === null ? (
                           <span className="text-muted-theme">-</span>

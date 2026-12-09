@@ -87,7 +87,10 @@ export default function OverviewSection({
                 )}
                 {surveillance.positivityAlertLevel === 'high' && (
                   <span>
-                    อัตรา Swab Positive สูงถึง <strong className="text-danger tabular-nums">{summary.swabPositivityRate}%</strong>
+                    อัตรา Swab Positive สูงถึง{' '}
+                    <strong className="text-danger tabular-nums">
+                      {summary.swabPositivityRate === null ? '—' : `${summary.swabPositivityRate}%`}
+                    </strong>
                   </span>
                 )}
               </div>
@@ -135,7 +138,12 @@ export default function OverviewSection({
               <span className="fs-6 fw-normal text-muted-theme">/ {summary.swab.toLocaleString()}</span>
             </div>
             <div className="small text-muted-theme mt-1 tabular-nums">
-              Positivity <strong>{summary.swabPositivityRate}%</strong> • ส่งตรวจ {summary.swabRate}% ของผู้ป่วย
+              Positivity{' '}
+              <strong>
+                {summary.swabPositivityRate === null ? 'ไม่มีการตรวจ' : `${summary.swabPositivityRate}%`}
+              </strong>{' '}
+              • ส่งตรวจ{' '}
+              <strong>{summary.swabRate === null ? '—' : `${summary.swabRate}%`}</strong> ของผู้ป่วย
             </div>
           </div>
         </div>
@@ -152,7 +160,7 @@ export default function OverviewSection({
               {summary.cxr.toLocaleString()} <span className="fs-6 fw-normal">ราย</span>
             </div>
             <div className="small text-muted-theme mt-1 tabular-nums">
-              คิดเป็น <strong>{summary.cxrRate}%</strong> ของผู้ป่วย ARI ทั้งหมด
+              คิดเป็น <strong>{summary.cxrRate === null ? '—' : `${summary.cxrRate}%`}</strong> ของผู้ป่วย ARI ทั้งหมด
             </div>
           </div>
         </div>
@@ -169,7 +177,7 @@ export default function OverviewSection({
               {summary.lab.toLocaleString()} <span className="fs-6 fw-normal">ราย</span>
             </div>
             <div className="small text-muted-theme mt-1 tabular-nums">
-              คิดเป็น <strong>{summary.labRate}%</strong> ของผู้ป่วย ARI ทั้งหมด
+              คิดเป็น <strong>{summary.labRate === null ? '—' : `${summary.labRate}%`}</strong> ของผู้ป่วย ARI ทั้งหมด
             </div>
           </div>
         </div>
@@ -192,7 +200,8 @@ export default function OverviewSection({
               </span>
             </div>
             <div className="small text-muted-theme mt-1 tabular-nums">
-              คัดกรอง {summary.tbScreenRate}% • TB Yield <strong>{summary.tbYieldRate}%</strong>
+              คัดกรอง {summary.tbScreenRate === null ? '—' : `${summary.tbScreenRate}%`} • TB Yield{' '}
+              <strong>{summary.tbYieldRate === null ? '—' : `${summary.tbYieldRate}%`}</strong>
             </div>
           </div>
         </div>
@@ -226,7 +235,8 @@ export default function OverviewSection({
               {summary.totalReferrals.toLocaleString()} <span className="fs-6 fw-normal">ราย</span>
             </div>
             <div className="small text-muted-theme mt-1 tabular-nums">
-              ส่ง ER {summary.referEr.toLocaleString()} ({summary.erEscalationRate}%) • Med {summary.consultMed.toLocaleString()} • ENT {summary.consultEnt.toLocaleString()}
+              ส่ง ER {summary.referEr.toLocaleString()} (
+              {summary.erEscalationRate === null ? '—' : `${summary.erEscalationRate}%`}) • Med {summary.consultMed.toLocaleString()} • ENT {summary.consultEnt.toLocaleString()}
             </div>
           </div>
         </div>
@@ -268,7 +278,8 @@ export default function OverviewSection({
 
             <div className="d-flex flex-column gap-3">
               {diagnosticCascade.map((stage) => {
-                const widthPct = Math.min(100, Math.max(2, stage.ratePct));
+                const widthPct =
+                  stage.ratePct === null ? 0 : Math.min(100, Math.max(2, stage.ratePct));
                 const isAlert =
                   (stage.key === 'swabPositive' && stage.ratePct >= 30) ||
                   (stage.key === 'tbDetected' && stage.count > 0);
@@ -282,7 +293,8 @@ export default function OverviewSection({
                         )}
                       </span>
                       <span className="tabular-nums">
-                        <strong>{stage.count.toLocaleString()}</strong> ราย ({stage.ratePct}%)
+                        <strong>{stage.count.toLocaleString()}</strong> ราย (
+                        {stage.ratePct === null ? '—' : `${stage.ratePct}%`})
                       </span>
                     </div>
                     <div

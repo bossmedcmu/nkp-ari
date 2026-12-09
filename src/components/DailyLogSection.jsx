@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 
 export default function DailyLogSection({
   dailySeries,
+  totalDays = 0,
   selectedDayDetail,
   onSelectDay,
   onExportDailyCsv,
@@ -87,7 +88,13 @@ export default function DailyLogSection({
       </div>
 
       {rows.length === 0 ? (
-        <div className="text-center text-muted-theme py-4">ไม่พบรายการที่ตรงกับคำค้นหา</div>
+        <div className="text-center text-muted-theme py-4">
+          {searchQuery.trim()
+            ? 'ไม่พบรายการที่ตรงกับคำค้นหา'
+            : totalDays === 0
+            ? 'ยังไม่มีข้อมูลในระบบ — กด "ดึงข้อมูลล่าสุด" เพื่อโหลดจากชีตคลินิก ARI'
+            : 'ไม่มีข้อมูลในช่วงเวลาที่เลือก — ลองขยายช่วงวันที่หรือล้างตัวกรอง'}
+        </div>
       ) : (
         <div className="table-responsive">
           <table className="table table-sm table-hover table-pastel align-middle mb-0">
@@ -122,7 +129,9 @@ export default function DailyLogSection({
                   <td className="text-end tabular-nums fw-bold">{r.patients.toLocaleString()}</td>
                   <td className="text-end tabular-nums">{r.swab.toLocaleString()}</td>
                   <td className="text-end tabular-nums">{r.swabPositive.toLocaleString()}</td>
-                  <td className="text-end tabular-nums">{r.swabPositivityRate}%</td>
+                  <td className="text-end tabular-nums">
+                    {r.swabPositivityRate === null ? '—' : `${r.swabPositivityRate}%`}
+                  </td>
                   <td className="text-end tabular-nums">{r.cxr.toLocaleString()}</td>
                   <td className="text-end tabular-nums">{r.lab.toLocaleString()}</td>
                   <td className="text-end tabular-nums">{r.tbScreened.toLocaleString()}</td>
@@ -190,7 +199,14 @@ export default function DailyLogSection({
                   {[
                     ['ยอดผู้ป่วย', selectedDayDetail.patients],
                     ['Swab', selectedDayDetail.swab],
-                    ['Triage (Swab+)', `${selectedDayDetail.swabPositive} (${selectedDayDetail.swabPositivityRate}%)`],
+                    [
+                      'Triage (Swab+)',
+                      `${selectedDayDetail.swabPositive} (${
+                        selectedDayDetail.swabPositivityRate === null
+                          ? 'ไม่มีการตรวจ'
+                          : `${selectedDayDetail.swabPositivityRate}%`
+                      })`,
+                    ],
                     ['CXR', selectedDayDetail.cxr],
                     ['ส่งตรวจ Lab', selectedDayDetail.lab],
                     ['คัดกรอง TB', selectedDayDetail.tbScreened],
