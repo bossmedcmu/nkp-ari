@@ -1,16 +1,25 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AboutSection from './components/AboutSection.jsx';
-import ChartsSection from './components/ChartsSection.jsx';
 import DailyLogSection from './components/DailyLogSection.jsx';
 import DeepAnalyticsSection from './components/DeepAnalyticsSection.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 import FilterBar from './components/FilterBar.jsx';
-import InsightsSection from './components/InsightsSection.jsx';
 import LoginPage from './components/LoginPage.jsx';
 import MeawSangMascot from './components/MeawSangMascot.jsx';
 import Navbar from './components/Navbar.jsx';
 import OverviewSection from './components/OverviewSection.jsx';
-import PrintReportPortal from './components/PrintReportPortal.jsx';
-import TimeReportSection from './components/TimeReportSection.jsx';
+
+const ChartsSection = lazy(() => import('./components/ChartsSection.jsx'));
+const PrintReportPortal = lazy(() => import('./components/PrintReportPortal.jsx'));
+
+function SectionLoadingFallback({ label = 'กำลังโหลดข้อมูล...' }) {
+  return (
+    <div className="pastel-card p-4 text-center text-muted-theme small my-3">
+      <span className="spinner-border spinner-border-sm me-2 text-accent" role="status" aria-hidden="true" />
+      <span>{label}</span>
+    </div>
+  );
+}
 import {
   clearCachedDataset,
   createEmptyDataset,
@@ -28,12 +37,10 @@ const COLOR_MODE_KEY = 'nkp_ari_color_mode';
 const THEME_PREF_KEY = 'nkp_ari_theme_pref';
 
 const TABS = [
-  { id: 'overview', label: 'ภาพรวมคลินิก ARI', icon: 'bi-speedometer2' },
-  { id: 'charts', label: 'กราฟวิเคราะห์', icon: 'bi-bar-chart-line-fill' },
-  { id: 'deep', label: 'วิเคราะห์เชิงลึก 6 มิติ', icon: 'bi-compass-fill' },
-  { id: 'daily', label: 'ทะเบียนรายวัน', icon: 'bi-table' },
-  { id: 'time', label: 'สรุปรายช่วงเวลา', icon: 'bi-calendar3' },
-  { id: 'insights', label: 'สรุปบทวิเคราะห์', icon: 'bi-stars' },
+  { id: 'overview', label: 'ภาพรวม', icon: 'bi-speedometer2' },
+  { id: 'charts', label: 'กราฟและแนวโน้ม', icon: 'bi-bar-chart-line-fill' },
+  { id: 'deep', label: 'วิเคราะห์เชิงลึก', icon: 'bi-compass-fill' },
+  { id: 'records', label: 'ทะเบียนและรายงาน', icon: 'bi-table' },
   { id: 'about', label: 'เกี่ยวกับระบบ', icon: 'bi-info-circle-fill' },
 ];
 
@@ -98,13 +105,14 @@ export default function App() {
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
+    if (selectedFiscalYear !== 'ALL') count += 1;
     if (selectedQuarter !== 'ALL') count += 1;
     if (selectedMonth !== 'ALL') count += 1;
     if (dateStart) count += 1;
     if (dateEnd) count += 1;
     if (eventFilter !== 'ALL') count += 1;
     return count;
-  }, [selectedQuarter, selectedMonth, dateStart, dateEnd, eventFilter]);
+  }, [selectedFiscalYear, selectedQuarter, selectedMonth, dateStart, dateEnd, eventFilter]);
 
   const analytics = useMemo(() => {
     return computeAnalytics(dataset.dailyRecords, {
@@ -261,30 +269,31 @@ export default function App() {
     setRemainingMinutes(0);
     setSyncNotice(null);
     setSelectedDayDetail(null);
+    setIsPrintOpen(false);
     setSession(null);
   }
 
   if (!session) {
     return (
-      <LoginPage
-        onLoginSuccess={(newSession) => {
-          initialSyncTriggeredRef.current = false;
-          setDataset(loadInitialDataset());
-          setSession(newSession);
-        }}
-        colorMode={colorMode}
-        onToggleColorMode={() => setColorMode((m) => (m === 'light' ? 'dark' : 'light'))}
-      />
+      <ErrorBoundary>
+        <LoginPage
+          onLoginSuccess={(newSession) => {
+            initialSyncTriggeredRef.current = false;
+            setDataset(loadInitialDataset());
+            setSession(newSession);
+          }}
+          colorMode={colorMode}
+          onToggleColorMode={() => setColorMode((m) => (m === 'light' ? 'dark' : 'light'))}
+        />
+      </ErrorBoundary>
     );
   }
 
   return (
+    <ErrorBoundary>
     <div className="min-vh-100 pb-5">
       <Navbar
         username={session.username}
-        fiscalYears={fiscalYears}
-        selectedFiscalYear={selectedFiscalYear}
-        onChangeFiscalYear={setSelectedFiscalYear}
         lastUpdatedLabel={dataset.lastUpdatedLabel}
         sourceType={dataset.sourceType}
         remainingMinutes={remainingMinutes}
@@ -319,7 +328,9 @@ export default function App() {
         )}
 
         <FilterBar
+          fiscalYears={fiscalYears}
           selectedFiscalYear={selectedFiscalYear}
+          onChangeFiscalYear={setSelectedFiscalYear}
           selectedQuarter={selectedQuarter}
           onChangeQuarter={setSelectedQuarter}
           selectedMonth={selectedMonth}
@@ -332,8 +343,6 @@ export default function App() {
           onChangeEventFilter={setEventFilter}
           activeFilterCount={activeFilterCount}
           onResetFilters={handleResetFilters}
-          onExportDailyCsv={handleExportDailyCsv}
-          onExportMonthlyCsv={handleExportMonthlyCsv}
           filteredDaysCount={analytics.summary.operatingDays}
         />
 
@@ -366,11 +375,13 @@ export default function App() {
         )}
 
         {activeTab === 'charts' && (
-          <ChartsSection
-            analytics={analytics}
-            colorMode={colorMode}
-            totalDays={dataset.dailyRecords.length}
-          />
+          <Suspense fallback={<SectionLoadingFallback label="กำลังโหลดกราฟและแนวโน้ม..." />}>
+            <ChartsSection
+              analytics={analytics}
+              colorMode={colorMode}
+              totalDays={dataset.dailyRecords.length}
+            />
+          </Suspense>
         )}
 
         {activeTab === 'deep' && (
@@ -379,43 +390,35 @@ export default function App() {
             totalDays={dataset.dailyRecords.length}
             onSelectDay={(dayRec) => {
               setSelectedDayDetail(dayRec);
-              setActiveTab('daily');
+              setActiveTab('records');
             }}
           />
         )}
 
-        {activeTab === 'daily' && (
+        {activeTab === 'records' && (
           <DailyLogSection
+            analytics={analytics}
             dailySeries={analytics.dailySeries}
             totalDays={dataset.dailyRecords.length}
             selectedDayDetail={selectedDayDetail}
             onSelectDay={setSelectedDayDetail}
             onExportDailyCsv={handleExportDailyCsv}
-          />
-        )}
-
-        {activeTab === 'time' && (
-          <TimeReportSection
-            analytics={analytics}
-            totalDays={dataset.dailyRecords.length}
             onExportMonthlyCsv={handleExportMonthlyCsv}
           />
-        )}
-
-        {activeTab === 'insights' && (
-          <InsightsSection analytics={analytics} totalDays={dataset.dailyRecords.length} />
         )}
 
         {activeTab === 'about' && <AboutSection />}
       </main>
 
       {isPrintOpen && (
-        <PrintReportPortal
-          dailyRecords={dataset.dailyRecords}
-          fiscalYears={fiscalYears}
-          initialFilters={printInitialFilters}
-          onClose={() => setIsPrintOpen(false)}
-        />
+        <Suspense fallback={<SectionLoadingFallback label="กำลังเตรียมหน้าพิมพ์รายงาน A4..." />}>
+          <PrintReportPortal
+            dailyRecords={dataset.dailyRecords}
+            fiscalYears={fiscalYears}
+            initialFilters={printInitialFilters}
+            onClose={() => setIsPrintOpen(false)}
+          />
+        </Suspense>
       )}
 
       <MeawSangMascot
@@ -423,19 +426,13 @@ export default function App() {
         sourceType={dataset.sourceType}
         isSyncing={isSyncing}
         remainingMinutes={remainingMinutes}
-        activeFilterCount={activeFilterCount}
         prefs={meawPrefs}
         onUpdatePrefs={handleUpdateMeawPrefs}
         onOpenPrint={() => setIsPrintOpen(true)}
         onSyncNow={handleSyncNow}
-        onToggleColorMode={() => setColorMode((m) => (m === 'light' ? 'dark' : 'light'))}
-        onToggleThemePreference={() =>
-          setThemePreference((p) => (p === 'ocean' ? 'auto' : 'ocean'))
-        }
         onNavigateTab={setActiveTab}
-        onResetFilters={handleResetFilters}
-        onExportCsv={handleExportDailyCsv}
       />
     </div>
+    </ErrorBoundary>
   );
 }

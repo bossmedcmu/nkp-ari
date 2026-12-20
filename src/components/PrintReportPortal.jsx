@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { computeAnalytics } from '../utils/analyticsEngine.js';
 import { buildPrintScopeTitle, sortDailyForPrint } from '../utils/printReportHelpers.js';
 import { formatThaiDateTime, getCalendarBeYearForFiscalMonth, getThaiMonthLabel } from '../utils/thaiTime.js';
@@ -28,10 +29,17 @@ export default function PrintReportPortal({
 
   useEffect(() => {
     document.body.classList.add('print-portal-active');
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
+      window.removeEventListener('keydown', handleKeyDown);
       document.body.classList.remove('print-portal-active');
     };
-  }, []);
+  }, [onClose]);
 
   const scopedAnalytics = useMemo(() => {
     return computeAnalytics(dailyRecords, {
@@ -65,7 +73,7 @@ export default function PrintReportPortal({
   const { summary, monthlySeries, smartInsights } = scopedAnalytics;
   const isPortrait = orientation === 'portrait';
 
-  return (
+  return createPortal(
     <div className="print-portal-overlay" role="dialog" aria-modal="true" aria-label="พิมพ์รายงาน A4">
       <style>{`@page { size: A4 ${orientation}; margin: 10mm; }`}</style>
 
@@ -269,6 +277,7 @@ export default function PrintReportPortal({
       </div>
 
       {/* A4 Printable Sheet */}
+      <div className="print-preview-scroll">
       <div className={isPortrait ? 'a4-sheet-portrait' : 'a4-sheet-landscape'}>
         <div className="d-flex justify-content-between align-items-start border-bottom pb-2 mb-2">
           <div>
@@ -463,6 +472,8 @@ export default function PrintReportPortal({
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </div>,
+    document.body
   );
 }

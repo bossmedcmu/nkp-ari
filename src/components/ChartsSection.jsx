@@ -294,7 +294,7 @@ export default function ChartsSection({ analytics, colorMode, totalDays = 0 }) {
               ช่วยแยกแยะแนวโน้มจริงจากการผันผวนรายวัน
             </small>
           </div>
-          <div style={{ height: 300 }}>
+          <div className="chart-box-lg">
             <Bar data={dailyTrendData} options={commonOptions} />
           </div>
         </div>
@@ -311,7 +311,7 @@ export default function ChartsSection({ analytics, colorMode, totalDays = 0 }) {
               เปรียบเทียบปริมาณการส่งตรวจ Swab, ยอด Triage ผลบวก และเปอร์เซ็นต์ความชุกของเชื้อ
             </small>
           </div>
-          <div style={{ height: 300 }}>
+          <div className="chart-box-lg">
             <Bar data={swabChartData} options={swabChartOptions} />
           </div>
         </div>
@@ -326,7 +326,7 @@ export default function ChartsSection({ analytics, colorMode, totalDays = 0 }) {
             </h2>
             <small className="text-muted-theme">จำแนก ER, Consult Med, Consult ENT และ PCU13</small>
           </div>
-          <div style={{ height: 270 }}>
+          <div className="chart-box-md">
             <Bar data={monthlyReferralData} options={stackedBarOptions} />
           </div>
         </div>
@@ -341,7 +341,7 @@ export default function ChartsSection({ analytics, colorMode, totalDays = 0 }) {
             </h2>
             <small className="text-muted-theme">รวม {summary.totalReferrals.toLocaleString()} ราย</small>
           </div>
-          <div style={{ height: 270 }}>
+          <div className="chart-box-md">
             <Doughnut
               data={referralDoughnutData}
               options={{
@@ -368,7 +368,7 @@ export default function ChartsSection({ analytics, colorMode, totalDays = 0 }) {
             </h2>
             <small className="text-muted-theme">ใช้ประกอบการวางแผนอัตรากำลังและเวชภัณฑ์</small>
           </div>
-          <div style={{ height: 260 }}>
+          <div className="chart-box-md">
             <Bar data={dowData} options={commonOptions} />
           </div>
         </div>
@@ -383,7 +383,7 @@ export default function ChartsSection({ analytics, colorMode, totalDays = 0 }) {
             </h2>
             <small className="text-muted-theme">ติดตามปริมาณการตรวจสนับสนุนการวินิจฉัย</small>
           </div>
-          <div style={{ height: 260 }}>
+          <div className="chart-box-md">
             <Line data={monthlyDiagnosticData} options={commonOptions} />
           </div>
         </div>

@@ -25,13 +25,30 @@ const FISCAL_YEAR_SOURCES = [
   // },
 ];
 
+function timingSafeEqualStr(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) {
+    return false;
+  }
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 function doPost(e) {
   try {
     const rawBody = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
     const payload = JSON.parse(rawBody);
     const expectedKey = PropertiesService.getScriptProperties().getProperty('APPS_SCRIPT_API_KEY') || '';
 
-    if (!expectedKey || !payload || payload.apiKey !== expectedKey) {
+    if (
+      !expectedKey ||
+      !payload ||
+      typeof payload !== 'object' ||
+      typeof payload.apiKey !== 'string' ||
+      !timingSafeEqualStr(payload.apiKey, expectedKey)
+    ) {
       return jsonResponse({ ok: false, error: 'Unauthorized request' });
     }
 
@@ -60,9 +77,10 @@ function doPost(e) {
       ariRows: ariRows,
     });
   } catch (err) {
+    Logger.log(err);
     return jsonResponse({
       ok: false,
-      error: err && err.message ? err.message : 'Unexpected server error',
+      error: 'Unable to process request',
     });
   }
 }
@@ -111,15 +129,24 @@ function readSheetByGid(spreadsheetId, targetGid, fiscalYearHint) {
       const key = headers[c];
       if (!key) continue;
       const cell = rowArr[c];
+      let formattedValue;
       if (Object.prototype.toString.call(cell) === '[object Date]' && !isNaN(cell.getTime())) {
         if (key.indexOf('ประทับเวลา') !== -1) {
-          obj[key] = Utilities.formatDate(cell, 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
+          formattedValue = Utilities.formatDate(cell, 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
         } else {
-          obj[key] = Utilities.formatDate(cell, 'Asia/Bangkok', 'yyyy-MM-dd');
+          formattedValue = Utilities.formatDate(cell, 'Asia/Bangkok', 'yyyy-MM-dd');
         }
       } else {
-        obj[key] = cell === null || cell === undefined ? '' : String(cell).trim();
+        formattedValue = cell === null || cell === undefined ? '' : String(cell).trim();
       }
+      if (
+        Object.prototype.hasOwnProperty.call(obj, key) &&
+        obj[key] !== '' &&
+        formattedValue === ''
+      ) {
+        continue;
+      }
+      obj[key] = formattedValue;
     }
     rows.push(obj);
   }

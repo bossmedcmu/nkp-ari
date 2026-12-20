@@ -29,5 +29,17 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'charts',
+              test: /node_modules[\\/](chart\.js|react-chartjs-2)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
   },
 });

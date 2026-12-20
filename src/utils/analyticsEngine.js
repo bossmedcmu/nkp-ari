@@ -86,7 +86,11 @@ export function filterDailyRecords(dailyRecords = [], filters = {}) {
     if (eventFilter === 'tb_found' && rec.tbDetected <= 0) return false;
     if (eventFilter === 'mpox' && rec.mpoxEpidemic <= 0) return false;
     if (eventFilter === 'er_refer' && rec.referEr <= 0) return false;
-    if (eventFilter === 'high_positivity' && rec.swabPositivityRate < 20) return false;
+    if (
+      eventFilter === 'high_positivity' &&
+      (rec.swabPositivityRate === null || rec.swabPositivityRate < 20)
+    )
+      return false;
     if (eventFilter === 'duplicate' && !rec.isDuplicateDate) return false;
     if (eventFilter === 'has_remarks' && !rec.remarks) return false;
 
@@ -253,7 +257,7 @@ function buildDataQuality(filteredRecords) {
   const knownCount =
     timelinessBuckets.sameDay + timelinessBuckets.nextDay + timelinessBuckets.delayed;
   const timelinessRatePct =
-    knownCount > 0 ? pct(timelinessBuckets.sameDay + timelinessBuckets.nextDay, knownCount) : 0;
+    knownCount > 0 ? pct(timelinessBuckets.sameDay + timelinessBuckets.nextDay, knownCount) : null;
 
   // ตรวจหาวันธรรมดา (จันทร์-ศุกร์) ที่ขาดหายระหว่างวันแรกถึงวันสุดท้าย
   const missingWeekdays = [];
@@ -421,7 +425,7 @@ function buildSmartInsights({
       qualityIssues > 0
         ? `พบประเด็นคุณภาพข้อมูลที่ควรตรวจทาน ${qualityIssues} รายการ`
         : 'คุณภาพการบันทึกข้อมูลอยู่ในเกณฑ์ดี',
-    body: `บันทึกข้อมูลทันเวลาภายใน 1 วัน ${dataQuality.timelinessRatePct}%, วันที่บันทึกหลายรอบ (รวมยอดแล้ว) ${dataQuality.duplicateDays.length} วัน, และความผิดปกติทางตรรกะ ${dataQuality.anomalyDays.length} วัน`,
+    body: `บันทึกข้อมูลทันเวลาภายใน 1 วัน ${formatRatePct(dataQuality.timelinessRatePct)}, วันที่บันทึกหลายรอบ (ใช้ยอดรอบล่าสุดของวัน) ${dataQuality.duplicateDays.length} วัน, และความผิดปกติทางตรรกะ ${dataQuality.anomalyDays.length} วัน`,
   });
 
   return insights;

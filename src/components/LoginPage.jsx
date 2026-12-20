@@ -46,8 +46,8 @@ export default function LoginPage({ onLoginSuccess, colorMode, onToggleColorMode
   }
 
   return (
-    <div className="min-vh-100 d-flex align-items-center justify-content-center p-3 p-md-4 position-relative">
-      <div className="position-fixed top-0 end-0 p-3">
+    <div className="min-vh-100 d-flex flex-column justify-content-center p-3 p-md-4 position-relative login-page-shell">
+      <div className="login-color-toggle">
         <button
           type="button"
           className="btn btn-sm btn-pastel-soft px-3 py-2"
@@ -60,7 +60,7 @@ export default function LoginPage({ onLoginSuccess, colorMode, onToggleColorMode
       </div>
 
       <div className="container" style={{ maxWidth: '880px' }}>
-        <div className="pastel-card p-4 p-md-5">
+        <div className="pastel-card p-4 p-md-5 login-card-responsive">
           <div className="row align-items-center g-4">
             <div className="col-md-5 text-center">
               <button

@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { computeAnalytics, extractFiscalYears } from '../src/utils/analyticsEngine.js';
+import {
+  computeAnalytics,
+  extractFiscalYears,
+  filterDailyRecords,
+} from '../src/utils/analyticsEngine.js';
 import { buildDailyCsv, buildMonthlyCsv } from '../src/utils/csvExporter.js';
 import { normalizeAriData } from '../src/utils/dataNormalizer.js';
 import { answerMascotQuestion } from '../src/utils/meawSangBrain.js';
@@ -317,4 +321,73 @@ test('growth is null instead of infinite when the previous period had no patient
 
   assert.ok(september);
   assert.equal(september.growthPct, null);
+});
+
+test('timelinessRatePct is null when no records have timestamps', () => {
+  const rows = [
+    ariRow({ 'วันที่': '08/10/2026', 'ประทับเวลา': '' }),
+    ariRow({ 'วันที่': '09/10/2026', 'ประทับเวลา': '' }),
+  ];
+  const { dailyRecords } = normalizeAriData(rows);
+  const analytics = computeAnalytics(dailyRecords, {});
+
+  assert.equal(analytics.dataQuality.timelinessBuckets.unknown, 2);
+  assert.equal(analytics.dataQuality.timelinessRatePct, null);
+});
+
+test('high_positivity filter excludes records where swabPositivityRate is null', () => {
+  const rows = [
+    ariRow({ 'วันที่': '10/10/2026', 'ประทับเวลา': '2026-10-10 16:00:00', Swab: '0', 'Triage (swab positive)': '0' }),
+    ariRow({ 'วันที่': '11/10/2026', 'ประทับเวลา': '2026-10-11 16:00:00', Swab: '10', 'Triage (swab positive)': '1' }),
+    ariRow({ 'วันที่': '12/10/2026', 'ประทับเวลา': '2026-10-12 16:00:00', Swab: '10', 'Triage (swab positive)': '2' }),
+    ariRow({ 'วันที่': '13/10/2026', 'ประทับเวลา': '2026-10-13 16:00:00', Swab: '10', 'Triage (swab positive)': '4' }),
+  ];
+  const { dailyRecords } = normalizeAriData(rows);
+  const filtered = filterDailyRecords(dailyRecords, { eventFilter: 'high_positivity' });
+
+  assert.deepEqual(
+    filtered.map((r) => r.dateKey),
+    ['2026-10-12', '2026-10-13']
+  );
+});
+
+test('referralBreakdown returns null percentages when totalReferrals or patients is zero', () => {
+  const noReferralRows = [
+    ariRow({
+      'วันที่': '14/10/2026',
+      'ประทับเวลา': '2026-10-14 16:00:00',
+      'ยอดผู้ป่วย': '10',
+      'ส่ง ER': '0',
+      'ส่ง consult Med': '0',
+      'ส่ง Consult ENT': '0',
+      'ส่งต่อ PCU13 / อื่นๆ': '0',
+    }),
+  ];
+  const noRefAnalytics = computeAnalytics(normalizeAriData(noReferralRows).dailyRecords, {});
+  for (const item of noRefAnalytics.referralBreakdown) {
+    assert.equal(item.pctOfReferrals, null);
+    assert.equal(item.pctOfPatients, 0);
+  }
+
+  const zeroPatientRows = [
+    ariRow({
+      'วันที่': '15/10/2026',
+      'ประทับเวลา': '2026-10-15 16:00:00',
+      'ยอดผู้ป่วย': '0',
+      Swab: '0',
+      'Triage (swab positive)': '0',
+      CXR: '0',
+      'ส่งตรวจ lab': '0',
+      'คัดกรอง TB': '0',
+      'ส่ง ER': '0',
+      'ส่ง consult Med': '0',
+      'ส่ง Consult ENT': '0',
+      'ส่งต่อ PCU13 / อื่นๆ': '0',
+    }),
+  ];
+  const zeroPatientAnalytics = computeAnalytics(normalizeAriData(zeroPatientRows).dailyRecords, {});
+  for (const item of zeroPatientAnalytics.referralBreakdown) {
+    assert.equal(item.pctOfReferrals, null);
+    assert.equal(item.pctOfPatients, null);
+  }
 });

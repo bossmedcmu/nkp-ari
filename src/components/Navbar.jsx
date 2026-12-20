@@ -3,9 +3,6 @@ import { ARI_FORM_URL } from '../data/systemMeta.js';
 
 export default function Navbar({
   username,
-  fiscalYears,
-  selectedFiscalYear,
-  onChangeFiscalYear,
   lastUpdatedLabel,
   sourceType,
   remainingMinutes,
@@ -20,8 +17,6 @@ export default function Navbar({
   onLogout,
 }) {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-
-  const hasHeaderFilterActive = selectedFiscalYear !== 'ALL';
 
   return (
     <header className="pastel-navbar sticky-top py-2 px-3 px-lg-4 mb-3 mb-lg-4">
@@ -61,7 +56,7 @@ export default function Navbar({
               href={ARI_FORM_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-sm btn-emerald-form px-2 py-1"
+              className="btn btn-sm btn-emerald-form navbar-touch-btn px-2 py-1"
               title="เปิดฟอร์มบันทึกข้อมูล ARI"
               aria-label="เปิดฟอร์มบันทึกข้อมูล ARI"
             >
@@ -70,7 +65,7 @@ export default function Navbar({
 
             <button
               type="button"
-              className="btn btn-sm btn-pastel-primary px-2 py-1"
+              className="btn btn-sm btn-pastel-primary navbar-touch-btn px-2 py-1"
               onClick={onSyncNow}
               disabled={isSyncing}
               title="ดึงข้อมูลล่าสุด"
@@ -85,24 +80,18 @@ export default function Navbar({
 
             <button
               type="button"
-              className="btn btn-sm btn-pastel-soft px-2 py-1 position-relative"
+              className="btn btn-sm btn-pastel-soft navbar-touch-btn px-2 py-1"
               onClick={() => setMobileDrawerOpen((v) => !v)}
               aria-expanded={mobileDrawerOpen}
               aria-label="เปิดหรือปิดแถบเครื่องมือ"
-              title="ตัวกรองและเครื่องมือ"
+              title="เครื่องมือและธีม"
             >
               <i className={`bi ${mobileDrawerOpen ? 'bi-x-lg' : 'bi-sliders'}`} />
-              {hasHeaderFilterActive && !mobileDrawerOpen && (
-                <span
-                  className="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"
-                  aria-hidden="true"
-                />
-              )}
             </button>
 
             <button
               type="button"
-              className="btn btn-sm btn-outline-danger rounded-pill px-2 py-1"
+              className="btn btn-sm btn-outline-danger rounded-pill navbar-touch-btn px-2 py-1"
               onClick={onLogout}
               title={`ออกจากระบบ (${username})`}
               aria-label="ออกจากระบบ"
@@ -130,36 +119,10 @@ export default function Navbar({
               )}
             </div>
 
-            <div className="d-flex flex-wrap align-items-center gap-2">
-              <select
-                className="form-select form-select-sm rounded-pill flex-grow-1"
-                value={selectedFiscalYear}
-                onChange={(e) => onChangeFiscalYear(e.target.value)}
-                aria-label="เลือกปีงบประมาณ"
-              >
-                <option value="ALL">ทุกปีงบประมาณ</option>
-                {fiscalYears.map((fy) => (
-                  <option key={fy} value={String(fy)}>
-                    ปีงบประมาณ {fy}
-                  </option>
-                ))}
-              </select>
-
-              <a
-                href={ARI_FORM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-sm btn-emerald-form px-3"
-              >
-                <i className="bi bi-journal-plus me-1" />
-                บันทึกข้อมูล ARI
-              </a>
-            </div>
-
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
               <button
                 type="button"
-                className="btn btn-sm btn-pastel-soft px-3"
+                className="btn btn-sm btn-pastel-soft navbar-touch-btn px-3"
                 onClick={() => {
                   setMobileDrawerOpen(false);
                   onOpenPrint();
@@ -172,7 +135,7 @@ export default function Navbar({
               <div className="d-flex align-items-center gap-2">
                 <button
                   type="button"
-                  className="btn btn-sm btn-pastel-soft px-3"
+                  className="btn btn-sm btn-pastel-soft navbar-touch-btn px-3"
                   onClick={onToggleThemePreference}
                 >
                   <i className="bi bi-palette-fill me-1" />
@@ -180,7 +143,7 @@ export default function Navbar({
                 </button>
                 <button
                   type="button"
-                  className="btn btn-sm btn-pastel-soft px-3"
+                  className="btn btn-sm btn-pastel-soft navbar-touch-btn px-3"
                   onClick={onToggleColorMode}
                 >
                   <i className={`bi ${colorMode === 'dark' ? 'bi-sun-fill' : 'bi-moon-stars-fill'} me-1`} />
@@ -239,21 +202,6 @@ export default function Navbar({
           </div>
 
           <div className="d-flex flex-wrap align-items-center gap-2">
-            <select
-              className="form-select form-select-sm rounded-pill"
-              style={{ width: 'auto', minWidth: '170px' }}
-              value={selectedFiscalYear}
-              onChange={(e) => onChangeFiscalYear(e.target.value)}
-              aria-label="เลือกปีงบประมาณ"
-            >
-              <option value="ALL">ทุกปีงบประมาณ</option>
-              {fiscalYears.map((fy) => (
-                <option key={fy} value={String(fy)}>
-                  ปีงบประมาณ {fy}
-                </option>
-              ))}
-            </select>
-
             <a
               href={ARI_FORM_URL}
               target="_blank"

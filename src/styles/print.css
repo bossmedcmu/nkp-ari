@@ -20,6 +20,13 @@
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
 }
 
+.print-preview-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0.75rem;
+}
+
 .a4-sheet-landscape {
   width: 277mm;
   min-height: 190mm;
@@ -157,6 +164,11 @@
 
   .no-print {
     display: none !important;
+  }
+
+  .print-preview-scroll {
+    overflow: visible !important;
+    padding: 0 !important;
   }
 
   .a4-sheet-landscape,

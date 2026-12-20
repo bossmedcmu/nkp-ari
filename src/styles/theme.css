@@ -754,12 +754,59 @@ select:focus-visible {
   position: fixed;
   z-index: 1057;
   width: min(376px, calc(100vw - 24px));
-  max-height: min(68vh, 520px);
+  max-height: min(68dvh, calc(100dvh - 88px));
   overflow-y: auto;
   background: var(--bg-surface-solid);
   border: 1.5px solid var(--accent-primary);
   border-radius: 1.35rem;
   box-shadow: 0 20px 44px -10px rgba(8, 145, 178, 0.28);
+}
+
+.nung-meaw-edge-dock {
+  position: fixed;
+  right: 0;
+  bottom: 18px;
+  z-index: 1055;
+}
+
+.nung-meaw-edge-btn {
+  border-radius: 999px 0 0 999px !important;
+  padding: 0.45rem 0.75rem 0.45rem 0.9rem;
+  min-height: 38px;
+}
+
+.chart-box-lg {
+  height: 320px;
+  position: relative;
+}
+
+.chart-box-md {
+  height: 260px;
+  position: relative;
+}
+
+.table-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--bg-surface-solid);
+  box-shadow: 2px 0 6px -2px rgba(8, 145, 178, 0.14);
+}
+
+.table-pastel thead th.table-sticky-col {
+  z-index: 3;
+  background: var(--bg-surface-soft);
+}
+
+.login-page-shell {
+  padding-top: 3.5rem;
+}
+
+.login-color-toggle {
+  position: fixed;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 1030;
 }
 
 .login-hero-cat {
@@ -781,10 +828,23 @@ select:focus-visible {
 }
 
 @media (max-width: 991.98px) {
+  html,
+  body {
+    background-attachment: scroll;
+  }
+
   .pastel-navbar {
     padding-top: 0.45rem !important;
     padding-bottom: 0.45rem !important;
     margin-bottom: 0.85rem !important;
+  }
+
+  .navbar-touch-btn {
+    min-width: 36px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .nav-pills-scroll {
@@ -804,16 +864,128 @@ select:focus-visible {
   }
 
   .nav-pills-pastel .nav-link {
-    padding: 0.42rem 0.85rem;
+    padding: 0.45rem 0.9rem;
+    min-height: 38px;
     font-size: 0.86rem;
     white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
   }
 }
 
+/* Mobile Portrait (<= 576px) */
 @media (max-width: 576px) {
+  .login-page-shell {
+    justify-content: flex-start !important;
+    padding-top: 0.75rem !important;
+  }
+
+  .login-color-toggle {
+    position: static;
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.5rem;
+  }
+
   .meaw-cloud-bubble {
     max-width: 220px;
     font-size: 0.82rem;
+  }
+
+  .meaw-panel {
+    width: calc(100vw - 24px);
+    left: 12px !important;
+    right: 12px !important;
+    bottom: 12px !important;
+    top: auto !important;
+    max-height: min(68dvh, calc(100dvh - 88px));
+  }
+
+  .chart-box-lg {
+    height: 240px;
+  }
+
+  .chart-box-md {
+    height: 210px;
+  }
+
+  .pastel-card {
+    border-radius: 0.95rem;
+  }
+
+  .filter-chip-row {
+    gap: 0.35rem;
+  }
+
+  .filter-quick-preset-btn {
+    min-height: 36px;
+  }
+}
+
+/* Mobile Landscape (short viewport height <= 500px) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .pastel-navbar {
+    padding-top: 0.28rem !important;
+    padding-bottom: 0.28rem !important;
+    margin-bottom: 0.5rem !important;
+  }
+
+  .navbar-touch-btn {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .login-page-shell {
+    padding-top: 0.75rem !important;
+    padding-bottom: 0.75rem !important;
+    align-items: flex-start !important;
+  }
+
+  .login-color-toggle {
+    position: static;
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.5rem;
+  }
+
+  .login-card-responsive {
+    padding: 1rem 1.25rem !important;
+  }
+
+  .login-hero-cat-btn svg,
+  .login-hero-cat-btn img {
+    max-height: 112px;
+    width: auto;
+  }
+
+  .meaw-panel {
+    max-height: min(68dvh, calc(100dvh - 88px));
+    top: 56px !important;
+    bottom: auto !important;
+  }
+
+  .chart-box-lg {
+    height: 220px;
+  }
+
+  .chart-box-md {
+    height: 190px;
+  }
+}
+
+/* Tablet (768px - 1024px) */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .chart-box-lg {
+    height: 280px;
+  }
+
+  .chart-box-md {
+    height: 235px;
+  }
+
+  .nav-pills-pastel .nav-link {
+    padding: 0.48rem 0.95rem;
+    font-size: 0.9rem;
   }
 }
 

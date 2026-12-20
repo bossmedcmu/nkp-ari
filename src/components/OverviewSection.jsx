@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatRatePct } from '../utils/analyticsEngine.js';
 
 export default function OverviewSection({
   analytics,
@@ -7,7 +8,8 @@ export default function OverviewSection({
   onSyncNow,
   onNavigateTab,
 }) {
-  const { summary, surveillance, diagnosticCascade, referralBreakdown } = analytics;
+  const { summary, surveillance, diagnosticCascade, referralBreakdown, smartInsights = [] } =
+    analytics;
 
   if (summary.operatingDays === 0) {
     return (
@@ -50,6 +52,8 @@ export default function OverviewSection({
       ? 'text-bg-danger'
       : surveillance.positivityAlertLevel === 'watch'
       ? 'text-bg-warning'
+      : surveillance.positivityAlertLevel === 'unknown'
+      ? 'badge-pastel'
       : 'text-bg-success';
 
   const positivityLabel =
@@ -57,7 +61,16 @@ export default function OverviewSection({
       ? 'เฝ้าระวังสูง (>= 30%)'
       : surveillance.positivityAlertLevel === 'watch'
       ? 'จับตาเฝ้าระวัง (15-29%)'
+      : surveillance.positivityAlertLevel === 'unknown'
+      ? 'ไม่มีการตรวจ'
       : 'ระดับปกติ (< 15%)';
+
+  const insightToneMap = {
+    danger: { icon: 'bi-exclamation-octagon-fill', badge: 'text-bg-danger', label: 'เฝ้าระวังสำคัญ' },
+    warning: { icon: 'bi-exclamation-triangle-fill', badge: 'text-bg-warning', label: 'ข้อสังเกต' },
+    success: { icon: 'bi-check-circle-fill', badge: 'text-bg-success', label: 'เกณฑ์ดี' },
+    info: { icon: 'bi-lightbulb-fill', badge: 'badge-pastel', label: 'ข้อมูลเชิงลึก' },
+  };
 
   return (
     <div className="d-flex flex-column gap-3 gap-lg-4">
@@ -353,8 +366,8 @@ export default function OverviewSection({
                     </div>
                   </div>
                   <div className="d-flex justify-content-between small text-muted-theme mt-1 tabular-nums">
-                    <span>สัดส่วนในกลุ่มส่งต่อ: {item.pctOfReferrals}%</span>
-                    <span>เทียบผู้ป่วยทั้งหมด: {item.pctOfPatients}%</span>
+                    <span>สัดส่วนในกลุ่มส่งต่อ: {formatRatePct(item.pctOfReferrals)}</span>
+                    <span>เทียบผู้ป่วยทั้งหมด: {formatRatePct(item.pctOfPatients)}</span>
                   </div>
                 </div>
               ))}
@@ -362,6 +375,41 @@ export default function OverviewSection({
           </div>
         </div>
       </div>
+
+      {/* Smart Insights Section (merged into Overview) */}
+      {smartInsights.length > 0 && (
+        <section className="d-flex flex-column gap-3" aria-label="สรุปบทวิเคราะห์สถานการณ์">
+          <div className="pastel-card p-3 p-md-4">
+            <h2 className="h6 fw-bold font-display mb-1">
+              <i className="bi bi-stars me-2 text-accent" />
+              สรุปบทวิเคราะห์สถานการณ์ (Smart Insights)
+            </h2>
+            <p className="small text-muted-theme mb-0">
+              สรุปประเด็นสำคัญด้านปริมาณผู้รับบริการ การเฝ้าระวังโรคติดต่อ ความรุนแรง และคุณภาพการบันทึกข้อมูลจากตัวกรองปัจจุบัน
+            </p>
+          </div>
+
+          <div className="row g-3">
+            {smartInsights.map((ins, idx) => {
+              const meta = insightToneMap[ins.tone] || insightToneMap.info;
+              return (
+                <div className="col-md-6" key={`${ins.category}-${idx}`}>
+                  <div className="pastel-card pastel-card-hover p-3 p-md-4 h-100">
+                    <div className="d-flex justify-content-between align-items-center mb-2">
+                      <span className={`badge rounded-pill ${meta.badge}`}>
+                        <i className={`bi ${meta.icon} me-1`} />
+                        {meta.label}
+                      </span>
+                    </div>
+                    <h3 className="h6 fw-bold font-display mb-2">{ins.title}</h3>
+                    <p className="small text-muted-theme mb-0 lh-base">{ins.body}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

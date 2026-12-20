@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import MeawSangFigure from './MeawSangFigure.jsx';
-import { ARI_FORM_URL } from '../data/systemMeta.js';
 import {
   EYE_ACCESSORY_ITEMS,
   HEAD_ACCESSORY_ITEMS,
@@ -19,16 +18,11 @@ export default function MeawSangMascot({
   sourceType,
   isSyncing = false,
   remainingMinutes = 0,
-  activeFilterCount = 0,
   prefs,
   onUpdatePrefs,
   onOpenPrint,
   onSyncNow,
-  onToggleColorMode,
-  onToggleThemePreference,
   onNavigateTab,
-  onResetFilters,
-  onExportCsv,
 }) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [activePanelTab, setActivePanelTab] = useState('assistant');
@@ -150,7 +144,19 @@ export default function MeawSangMascot({
     return () => clearInterval(timer);
   }, [prefs.eyeBreakReminder]);
 
+  useEffect(() => {
+    if (!panelOpen) return undefined;
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') {
+        setPanelOpen(false);
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [panelOpen]);
+
   const layout = computeMascotLayout(prefs, viewport);
+  const showAutoBubble = viewport.w > 768 && bubbleVisible && !panelOpen && !isDragging;
 
   function triggerExcitement(nextPose = 'happy', bubbleText = '') {
     lastInteractionRef.current = Date.now();
@@ -216,15 +222,16 @@ export default function MeawSangMascot({
 
   if (prefs.minimized) {
     return (
-      <div className="nung-meaw-minimized-dock">
+      <div className="nung-meaw-edge-dock">
         <button
           type="button"
-          className="btn btn-pastel-primary px-3 py-2 shadow"
+          className="btn btn-pastel-primary nung-meaw-edge-btn shadow"
           onClick={() => onUpdatePrefs({ minimized: false })}
           title="เรียกเหมียวซังกลับมา"
+          aria-label="เรียกเหมียวซังกลับมา"
         >
           <i className="bi bi-chat-heart-fill me-1" />
-          เรียกเหมียวซัง
+          <span className="d-none d-sm-inline">เหมียวซัง</span>
         </button>
       </div>
     );
@@ -241,8 +248,8 @@ export default function MeawSangMascot({
 
   return (
     <>
-      {/* Speech Bubble */}
-      {bubbleVisible && !panelOpen && !isDragging && (
+      {/* Speech Bubble (hidden on mobile viewport <= 768px) */}
+      {showAutoBubble && (
         <div
           className={`meaw-cloud-bubble ${bubbleAbove ? 'bubble-above' : 'bubble-below'}`}
           style={{
@@ -303,7 +310,11 @@ export default function MeawSangMascot({
       {panelOpen && (
         <div
           className="meaw-panel p-3"
-          style={{ left: Math.max(12, panelLeft), top: panelTop }}
+          style={{
+            left: Math.max(12, panelLeft),
+            top: panelTop,
+            maxHeight: 'min(68dvh, calc(100dvh - 88px))',
+          }}
           role="dialog"
           aria-label="ผู้ช่วยเหมียวซัง"
         >
@@ -403,55 +414,45 @@ export default function MeawSangMascot({
               )}
 
               <div className="border-top pt-2 mt-1 d-flex flex-wrap gap-1" style={{ borderColor: 'var(--border-soft)' }}>
-                <a
-                  href={ARI_FORM_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-sm btn-emerald-form px-2"
-                >
-                  <i className="bi bi-journal-plus me-1" />
-                  เปิดฟอร์ม ARI
-                </a>
+                {[
+                  { id: 'overview', label: 'ภาพรวม' },
+                  { id: 'charts', label: 'กราฟ' },
+                  { id: 'deep', label: 'เชิงลึก' },
+                  { id: 'records', label: 'ทะเบียน' },
+                  { id: 'about', label: 'เกี่ยวกับระบบ' },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className="btn btn-sm btn-pastel-soft px-2"
+                    onClick={() => {
+                      onNavigateTab(t.id);
+                      setPanelOpen(false);
+                    }}
+                  >
+                    {t.label}
+                  </button>
+                ))}
                 <button
                   type="button"
                   className="btn btn-sm btn-pastel-soft px-2"
                   onClick={() => {
-                    onNavigateTab('deep');
+                    onOpenPrint();
                     setPanelOpen(false);
                   }}
                 >
-                  วิเคราะห์เชิงลึก
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-pastel-soft px-2"
-                  onClick={onOpenPrint}
-                >
+                  <i className="bi bi-printer-fill me-1" />
                   พิมพ์ A4
                 </button>
                 <button
                   type="button"
                   className="btn btn-sm btn-pastel-soft px-2"
-                  onClick={onExportCsv}
-                >
-                  ส่งออก CSV
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-pastel-soft px-2"
                   onClick={onSyncNow}
+                  disabled={isSyncing}
                 >
+                  <i className="bi bi-cloud-arrow-down-fill me-1" />
                   ดึงข้อมูลใหม่
                 </button>
-                {activeFilterCount > 0 && (
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-secondary rounded-pill px-2"
-                    onClick={onResetFilters}
-                  >
-                    ล้างตัวกรอง
-                  </button>
-                )}
               </div>
             </div>
           )}
@@ -602,22 +603,6 @@ export default function MeawSangMascot({
                     onChange={(e) => onUpdatePrefs({ eyeBreakReminder: e.target.checked })}
                   />
                 </label>
-                <div className="d-flex gap-1 mt-1">
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-pastel-soft flex-grow-1"
-                    onClick={onToggleColorMode}
-                  >
-                    สลับโหมดสว่าง/มืด
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-pastel-soft flex-grow-1"
-                    onClick={onToggleThemePreference}
-                  >
-                    สลับธีมฟ้าน้ำทะเล/ตามวัน
-                  </button>
-                </div>
                 <button
                   type="button"
                   className="btn btn-sm btn-outline-secondary rounded-pill mt-1"

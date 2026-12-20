@@ -8,6 +8,7 @@ import { formatThaiDateTime, getBangkokNowIso } from '../utils/thaiTime.js';
 
 const SESSION_CACHE_KEY = 'nkp_ari_session_data_v1';
 export const DATA_CACHE_TTL_MS = 60 * 60 * 1000; // 60 นาที
+const FETCH_TIMEOUT_MS = 25000; // 25 วินาที
 
 export function isLiveSyncConfigured() {
   const url = String(import.meta.env.VITE_APPS_SCRIPT_URL || '').trim();
@@ -88,21 +89,41 @@ export async function fetchAndStoreLiveDataset() {
     };
   }
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'text/plain;charset=utf-8',
-    },
-    body: JSON.stringify({ apiKey }),
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
+  let response;
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8',
+      },
+      body: JSON.stringify({ apiKey }),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      throw new Error('การเชื่อมต่อแหล่งข้อมูลใช้เวลานานเกินกำหนด กรุณาลองใหม่อีกครั้ง');
+    }
+    throw new Error('ไม่สามารถเชื่อมต่อแหล่งข้อมูลได้ กรุณาตรวจสอบการเชื่อมต่อและลองใหม่อีกครั้ง');
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   if (!response.ok) {
     throw new Error(`ไม่สามารถเชื่อมต่อแหล่งข้อมูลได้ (รหัสสถานะ ${response.status})`);
   }
 
-  const payload = await response.json();
-  if (!payload || !payload.ok) {
-    throw new Error(payload?.error || 'การตรวจสอบสิทธิ์ดึงข้อมูลไม่สำเร็จ');
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error('รูปแบบข้อมูลที่ได้รับจากแหล่งข้อมูลไม่ถูกต้อง');
+  }
+
+  if (!payload || typeof payload !== 'object' || !payload.ok) {
+    throw new Error('การตรวจสอบสิทธิ์ดึงข้อมูลไม่สำเร็จ');
   }
 
   const ariRaw = Array.isArray(payload.ariRows) ? payload.ariRows : [];

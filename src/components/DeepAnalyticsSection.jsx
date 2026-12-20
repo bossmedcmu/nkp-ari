@@ -370,7 +370,9 @@ export default function DeepAnalyticsSection({ analytics, onSelectDay, totalDays
               <div className="col-4">
                 <div className="p-2 rounded-4 text-center" style={{ backgroundColor: 'var(--bg-surface-soft)' }}>
                   <div className="text-muted-theme">ทันเวลา (&le; 1 วัน)</div>
-                  <div className="fs-5 fw-bold text-success">{dataQuality.timelinessRatePct}%</div>
+                  <div className="fs-5 fw-bold text-success">
+                    {formatRatePct(dataQuality.timelinessRatePct)}
+                  </div>
                 </div>
               </div>
               <div className="col-4">
@@ -390,7 +392,7 @@ export default function DeepAnalyticsSection({ analytics, onSelectDay, totalDays
             {dataQuality.duplicateDays.length > 0 && (
               <div className="mb-3">
                 <div className="small fw-semibold mb-1">
-                  วันที่ส่งฟอร์มมากกว่า 1 ครั้ง (ระบบรวมยอดให้แล้ว — กดดูรายแถวได้):
+                  วันที่ส่งฟอร์มมากกว่า 1 ครั้ง (ใช้ยอดจากรอบล่าสุดของวันนั้น — กดดูประวัติทุกรอบได้):
                 </div>
                 <div className="d-flex flex-wrap gap-1">
                   {dataQuality.duplicateDays.map((dup) => (

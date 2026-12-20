@@ -10,6 +10,11 @@ const MAX_ATTEMPTS = 5;
 const COOLDOWN_MS = 30 * 1000; // 30 วินาที
 
 async function sha256Hex(text) {
+  if (!globalThis.crypto?.subtle) {
+    throw new Error(
+      'เบราว์เซอร์หรือการเชื่อมต่อปัจจุบันไม่รองรับการตรวจสอบสิทธิ์ที่ปลอดภัย กรุณาเปิดผ่าน HTTPS'
+    );
+  }
   const encoder = new TextEncoder();
   const data = encoder.encode(text);
   const hashBuffer = await crypto.subtle.digest('SHA-256', data);
@@ -165,7 +170,13 @@ export function getActiveSession() {
     const raw = sessionStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.expiresAt || Date.now() > parsed.expiresAt) {
+    const isValidSession =
+      parsed &&
+      typeof parsed === 'object' &&
+      typeof parsed.username === 'string' &&
+      parsed.username.length > 0 &&
+      typeof parsed.expiresAt === 'number';
+    if (!isValidSession || Date.now() > parsed.expiresAt) {
       sessionStorage.removeItem(SESSION_KEY);
       return null;
     }
